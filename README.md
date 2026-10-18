@@ -1,5 +1,27 @@
-# COMP.SE.110 — Group assignment repository
+# Outdoor Activity Planner
 
-This repository is meant for storing your work regarding the group assignment in the Software Design course.
+## APIs Used
 
-Modify this file as appropriate for your group assignment.
+- **LIPAS API** – Retrieves sports and recreational facilities in Finnish municipalities, including facility locations, types, and details.
+- **Open-Meteo API** – Provides weather forecasts, including temperature, wind speed, precipitation, and weather conditions.
+- **Open-Meteo Geocoding API** – Converts municipality or place names into geographic coordinates.
+
+## Run
+
+Install the required packages:
+
+```bash
+pip install -r requirements.txt
+```
+
+Run the application:
+
+```bash
+python main.py
+```
+
+Or, on systems where Python 3 uses a separate command:
+
+```bash
+python3 main.py
+```
