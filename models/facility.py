@@ -1,4 +1,3 @@
-
 class Facility:
 
     def __init__(
@@ -14,3 +13,59 @@ class Facility:
         self.longitude = longitude
         self.facility_type = facility_type
         self.raw_data = raw_data or {}
+
+    @classmethod
+    def from_lipas(cls, data):
+        """Build a Facility object from a LIPAS API dictionary."""
+        facility_type = data.get("type") or {}
+        latitude, longitude = cls._find_center(data)
+
+        return cls(
+            name=data.get("name") or "Unnamed facility",
+            latitude=latitude,
+            longitude=longitude,
+            facility_type=facility_type.get("name") or facility_type.get("type-code"),
+            raw_data=data
+        )
+
+    @property
+    def has_position(self):
+        return self.latitude is not None and self.longitude is not None
+
+    @staticmethod
+    def _find_center(data):
+        """Return (latitude, longitude): the average of all points in the
+        facility's geometry, or (None, None) if there are none.
+        LIPAS uses GeoJSON, so longitude comes FIRST in each pair."""
+        location = data.get("location") or {}
+        geometries = location.get("geometries") or {}
+        points = []
+
+        def collect(value):
+            # A point is [lon, lat]. A route or area is a nested list of
+            # points, so keep looking inside lists until we hit numbers.
+            if not isinstance(value, list):
+                return
+
+            if (
+                len(value) >= 2
+                and isinstance(value[0], (int, float))
+                and isinstance(value[1], (int, float))
+            ):
+                lon, lat = value[:2]
+                if -180 <= lon <= 180 and -90 <= lat <= 90:
+                    points.append((lon, lat))
+                return
+
+            for inner in value:
+                collect(inner)
+
+        for feature in geometries.get("features") or []:
+            collect((feature.get("geometry") or {}).get("coordinates", []))
+
+        if not points:
+            return None, None
+
+        longitude = sum(p[0] for p in points) / len(points)
+        latitude = sum(p[1] for p in points) / len(points)
+        return latitude, longitude

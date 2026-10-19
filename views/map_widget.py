@@ -1,10 +1,7 @@
-
 import json
-import html
-
 from PySide6.QtCore import QUrl
 from PySide6.QtWebEngineWidgets import QWebEngineView
-
+from views.facility_popup import build_popup_html
 
 class MapWidget(QWebEngineView):
 
@@ -154,76 +151,7 @@ new ResizeObserver(() => {
         lat = sum(p[1] for p in points) / len(points)
 
         return lat, lon
-
-    def _format_value(self, value):
-        """Convert nested API data into readable HTML."""
-        if isinstance(value, dict):
-            return "".join(
-                f"<details><summary>{html.escape(str(key))}</summary>"
-                f"{self._format_value(item)}</details>"
-                for key, item in value.items()
-                if key not in ("geometries", "coordinates")
-                and item is not None
-                and item != ""
-            )
-
-        if isinstance(value, list):
-            return "<ul>" + "".join(
-                f"<li>{self._format_value(item)}</li>"
-                for item in value
-            ) + "</ul>"
-
-        if value is None or value == "":
-            return ""
-
-        text = str(value)
-
-        if text.startswith(("https://", "http://")):
-            url = html.escape(text, quote=True)
-            return f'<a href="{url}" target="_blank">{url}</a>'
-
-        return html.escape(text)
-
-    def _create_popup(self, facility):
-        location = facility.get("location") or {}
-        facility_type = facility.get("type") or {}
-
-        details = {
-            "Type": facility_type.get("type-code"),
-            "Address": location.get("address"),
-            "Postal code": location.get("postal-code"),
-            "City": location.get("postal-office"),
-            "Status": facility.get("status"),
-            "Description": facility.get("comment"),
-            "Activities": facility.get("activities"),
-            "Owner": facility.get("owner"),
-            "Phone": facility.get("phone-number"),
-            "Email": facility.get("email"),
-            "Website": facility.get("www"),
-        }
-
-        name = html.escape(
-            str(facility.get("name") or "Unnamed facility")
-        )
-
-        content = ""
-
-        for label, value in details.items():
-            if value is None or value == "":
-                continue
-
-            content += (
-                f"<p><b>{html.escape(label)}:</b> "
-                f"{self._format_value(value)}</p>"
-            )
-
-        return (
-            "<div>"
-            f"<h3>{name}</h3>"
-            f"{content}"
-            "</div>"
-        )
-
+        
     def _update_map(self):
         if not self.map_ready:
             return
@@ -245,7 +173,7 @@ new ResizeObserver(() => {
             facilities.append({
                 "latitude": latitude,
                 "longitude": longitude,
-                "popup": self._create_popup(data)
+                "popup": build_popup_html(data)
             })
 
         print("Facilities received:", len(self.activities))

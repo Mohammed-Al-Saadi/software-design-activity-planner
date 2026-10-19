@@ -1,5 +1,5 @@
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt,QMargins
 from PySide6.QtGui import QPainter, QPen, QColor, QFont
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 from PySide6.QtCharts import (
@@ -50,7 +50,7 @@ class WeatherChart(QWidget):
             QColor("#FAF7F4")
         )
         self.chart.setMargins(
-            self.chart.margins().__class__(12, 12, 12, 12)
+           QMargins(12,12,12,12)
         )
         self.chart.legend().hide()
 

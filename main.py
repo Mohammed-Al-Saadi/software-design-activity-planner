@@ -1,35 +1,48 @@
-
 import sys
+
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
-from views.weather_window import WeatherWindow
-from services.geocoding_service import GeocodingService
-from services.weather_service import WeatherService
-from services.lipas_service import LipasService
 from controllers.activity_controller import ActivityController
+from controllers.welcome_controller import WelcomeController
+from services.finland_weather_service import FinlandWeatherService
+from services.geocoding_service import GeocodingService
+from services.lipas_service import LipasService
+from services.weather_service import WeatherService
+from views.main_window import MainWindow
 
 
-app = QApplication(sys.argv)
+def build_app():
+    """The only place that creates the objects and plugs them together."""
+    window = MainWindow()
 
-view = WeatherWindow()
+    controller = ActivityController(
+        GeocodingService(),
+        WeatherService(),
+        LipasService(),
+        window
+    )
 
-geocoding_service = GeocodingService()
-weather_service = WeatherService()
-lipas_service = LipasService()
+    welcome = WelcomeController(FinlandWeatherService(), window)
 
-controller = ActivityController(
-    geocoding_service,
-    weather_service,
-    lipas_service,
-    view
-)
-"""
-#Test of results 
-data= lipas_service.get_facilities(837,113 )
-print(data)
-"""
-view.find_button.clicked.connect(controller.find_activities)
+    return window, controller, welcome
 
-view.show()
 
-sys.exit(app.exec())
+def main():
+    app = QApplication(sys.argv)
+
+    # Keep 'controller' in a variable: if nothing holds it, Python deletes
+    # it and the button stops working.
+    window, controller, welcome = build_app()
+
+    window.show()
+
+    # Load the welcome box AFTER the window is on screen, so the window
+    # appears at once even if the network is slow.
+    QTimer.singleShot(0, welcome.load)
+
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()

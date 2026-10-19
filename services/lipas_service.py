@@ -1,22 +1,24 @@
+from models.facility import Facility
+from services.base_service import ApiService
 
-import requests
 
+class LipasService(ApiService):
+     URL = "https://api.lipas.fi/v2/sports-sites"
+      # Return a list of facility objects , Limited to 15 
+     def get_facilities(self, city_code, activity_code):
 
-class LipasService:
-
-    def get_facilities(self, city_code, activity_code):
-
-        url = "https://api.lipas.fi/v2/sports-sites"
-
-        params = {
-            "city-codes": city_code,
+        data = self._get_json(self.URL,{
+             "city-codes": city_code,
             "type-codes": activity_code,
             "page": 1,
             "page-size": 15
-            
-        }
+        })
 
-        response = requests.get(url, params=params, timeout=20)
-        response.raise_for_status()
-
-        return response.json().get("items", [])
+        #list comprehension to return array of facilities 
+        return [
+            Facility.from_lipas(item)
+            for item in data.get("items",[])
+            if isinstance(item,dict)
+        ]
+       
+       

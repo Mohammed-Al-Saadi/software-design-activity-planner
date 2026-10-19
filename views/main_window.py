@@ -1,5 +1,5 @@
 
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, Signal
 from PySide6.QtWidgets import (
     QWidget,
     QPushButton,
@@ -9,18 +9,146 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QScrollArea,
     QDateEdit,
+    QMessageBox,
 )
 from PySide6.QtWidgets import QLabel
 from data.municipalities import MUNICIPALITIES
 from data.facility_types import FACILITY_TYPES
 from views.weather_view import WeatherView
 from views.map_widget import MapWidget
+from views.welcome_banner import WelcomeBanner
 
+class MainWindow(QWidget):
 
-class WeatherWindow(QWidget):
+    # Observer pattern: the window announces this when the user
+    # asks for a search. It does not know who is listening.
+    search_requested = Signal()
 
     def __init__(self):
         super().__init__()
+        
+        
+
+        
+        self.setStyleSheet("""
+    QWidget {
+        color: #203B2D;
+        font-family: "Segoe UI";
+        font-size: 14px;
+    }
+
+    MainWindow {
+        background-color: #F2F6EF;
+    }
+
+    QScrollArea {
+        background: transparent;
+        border: none;
+    }
+
+    QLabel#appTitle {
+        color: #174A35;
+        font-size: 30px;
+        font-weight: bold;
+        padding: 8px 4px 14px 4px;
+        background: transparent;
+    }
+
+    QGroupBox {
+        background-color: #FFFFFF;
+        border: 1px solid #DCE7D8;
+        border-radius: 16px;
+        margin-top: 20px;
+        padding: 16px;
+        font-size: 17px;
+        font-weight: bold;
+    }
+
+    QGroupBox::title {
+        subcontrol-origin: margin;
+        subcontrol-position: top left;
+        left: 18px;
+        padding: 2px 10px;
+        color: #245C3B;
+        background-color: #F2F6EF;
+    }
+
+    QGroupBox#searchGroup,
+    QGroupBox#mapGroup {
+        background-color: #FFFFFF;
+        border: 1px solid #DCE7D8;
+        border-radius: 16px;
+    }
+
+    QLabel {
+        background: transparent;
+    }
+
+    QComboBox, QDateEdit {
+        background-color: #F9FCF7;
+        color: #203B2D;
+        border: 1px solid #C9D9C5;
+        border-radius: 9px;
+        padding: 10px 12px;
+        min-height: 22px;
+    }
+
+    QComboBox:hover, QDateEdit:hover {
+        border: 1px solid #80A889;
+    }
+
+    QComboBox:focus, QDateEdit:focus {
+        border: 2px solid #548563;
+    }
+
+    QComboBox QAbstractItemView {
+        background-color: #FFFFFF;
+        color: #203B2D;
+        selection-background-color: #DCEFE0;
+        selection-color: #203B2D;
+        border: 1px solid #C9D9C5;
+        padding: 5px;
+    }
+
+    QPushButton {
+        background-color: #355B45;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 10px;
+        padding: 12px 20px;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    QPushButton:hover {
+        background-color: #477557;
+    }
+
+    QPushButton:pressed {
+        background-color: #274433;
+    }
+
+    QScrollBar:vertical {
+        background-color: #E7EEE4;
+        width: 10px;
+        margin: 3px;
+        border-radius: 5px;
+    }
+
+    QScrollBar::handle:vertical {
+        background-color: #B5C9B2;
+        border-radius: 5px;
+        min-height: 30px;
+    }
+
+    QScrollBar::add-line:vertical,
+    QScrollBar::sub-line:vertical {
+        height: 0;
+    }
+""")
+
+
+
 
         self.setWindowTitle("Finnish Outdoor Activity Planner")
         self.resize(1280, 960)
@@ -55,6 +183,7 @@ class WeatherWindow(QWidget):
 
         # Search button
         self.find_button = QPushButton("Find activities")
+        self.find_button.clicked.connect(self.search_requested)
 
 
     def create_layout(self):
@@ -67,7 +196,11 @@ class WeatherWindow(QWidget):
 
         content = QWidget()
         content_layout = QVBoxLayout(content)
-
+        
+         # Welcome box (filled in when the app starts)
+        self.welcome_banner = WelcomeBanner()
+        self.welcome_banner.activity_chosen.connect(self.select_activity)
+        
         # Search form
         search_group = QGroupBox("Plan your activity")
         form = QFormLayout(search_group)
@@ -97,6 +230,7 @@ class WeatherWindow(QWidget):
         self.map_group.hide()
 
         # Add widgets after creating them
+        content_layout.addWidget(self.welcome_banner)  
         content_layout.addWidget(search_group)
         content_layout.addWidget(self.no_data_label)
         content_layout.addWidget(self.weather_view)
@@ -122,7 +256,15 @@ class WeatherWindow(QWidget):
     # Selected weather date
     def get_weather_date(self):
         return self.date_input.date().toString("yyyy-MM-dd")
+    # Show welcome banner 
+    def show_welcome(self, greeting, weather, suggestions):
+       self.welcome_banner.show_welcome(greeting, weather, suggestions)
 
+    def select_activity(self, code):
+       """Select a facility type in the dropdown, by its LIPAS code."""
+       index = self.activity_input.findData(code)
+       if index >= 0:
+           self.activity_input.setCurrentIndex(index)
 
     def show_results(self, location, weather, facilities):
 
@@ -176,8 +318,6 @@ class WeatherWindow(QWidget):
             self.no_data_label.show()
 
     def show_error(self, message):
-        from PySide6.QtWidgets import QMessageBox
-
         QMessageBox.critical(
             self,
             "Error",
