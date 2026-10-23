@@ -157,16 +157,16 @@ class MainWindow(QWidget):
         self.create_layout()
 
     def create_inputs(self):
-        # Municipality dropdown
+        # city/municipalaity dropdown
         self.city_input = QComboBox()
-        self.city_input.addItem("Select municipality", None)
+        self.city_input.addItem("Select your desired Location", None)
 
         for name, code in MUNICIPALITIES:
             self.city_input.addItem(name, code)
 
         # Facility type dropdown
         self.activity_input = QComboBox()
-        self.activity_input.addItem("Select facility type", None)
+        self.activity_input.addItem("Select an activity type", None)
 
         for name, code in FACILITY_TYPES:
             self.activity_input.addItem(name, code)
@@ -205,9 +205,9 @@ class MainWindow(QWidget):
         search_group = QGroupBox("Plan your activity")
         form = QFormLayout(search_group)
 
-        form.addRow("Municipality:", self.city_input)
-        form.addRow("Facility type:", self.activity_input)
-        form.addRow("Weather date:", self.date_input)
+        form.addRow("City:", self.city_input)
+        form.addRow("Activity:", self.activity_input)
+        form.addRow("Date:", self.date_input)
         form.addRow(self.find_button)
 
         # Message for missing data
@@ -222,7 +222,7 @@ class MainWindow(QWidget):
         # Create the map BEFORE adding it to the layout
         self.map = MapWidget()
 
-        self.map_group = QGroupBox("Nearby Facilities")
+        self.map_group = QGroupBox("Nearby Activities")
         map_layout = QVBoxLayout(self.map_group)
         map_layout.addWidget(self.map)
 
