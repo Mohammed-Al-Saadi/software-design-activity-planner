@@ -1,8 +1,9 @@
-import traceback
+import logging
 from datetime import datetime
 
 from data.activity_suggestions import suggest_activities
 
+logger= logging.getLogger(__name__);
 
 def greeting_for_hour(hour):
     if hour < 12:
@@ -24,13 +25,13 @@ class WelcomeController:
         print("Welcome: loading...")          # DEBUG
         try:
             weather = self.weather_service.get_current_weather()
-        except Exception:
-            ##Debug the error 
-            traceback.print_exc()             
+        except Exception as error:
+            ##if Welcome box fails log the reasoning 
+            logger.warning("Welcome box not shown: %s", error)           
             return
 
         suggestions = suggest_activities(
-            weather.temperature, weather.percipitation
+            weather.temperature, weather.precipitation
         )
 
         print("Welcome: got", weather.temperature, "°C")   # DEBUG

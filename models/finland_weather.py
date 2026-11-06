@@ -5,9 +5,9 @@ from data.weather_codes import describe_weather_code
 class FinlandWeather:
     # Get the average weather in finland from several cities weather data 
         #constructor
-        def __init__(self, temperature,percipitation,weather_code):
+        def __init__(self, temperature,precipitation,weather_code):
             self.temperature = temperature
-            self.percipitation = percipitation
+            self.precipitation = precipitation
             self.weather_code = weather_code
             
          #access the method as an attribute   
@@ -26,7 +26,7 @@ class FinlandWeather:
             currents = [(place.get("current") or {}) for place in places]
 
             temperatures = cls._numbers(currents,"temperature_2m")
-            rains = cls._numbers(currents,"percipitation")
+            rains = cls._numbers(currents,"precipitation")
             codes = cls._numbers(currents,"weather_code")
             
             #if the current data doesnt exist or is an empty list 
@@ -37,7 +37,7 @@ class FinlandWeather:
             return cls(
                 #calculate the averages from the current data values 
                 temperature= sum(temperatures)/len(temperatures),
-                percipitation=sum(rains) / len(rains) if rains else None,
+                precipitation=sum(rains) / len(rains) if rains else None,
                 #use counter to find the most common code ie. that has been repeated the most 
                 weather_code = Counter(codes).most_common(1)[0][0] if codes else None
             )
