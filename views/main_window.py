@@ -82,6 +82,7 @@ class MainWindow(QWidget):
 
     QLabel {
         background: transparent;
+        color: #ffffff;
     }
 
     QComboBox, QDateEdit {
