@@ -47,10 +47,10 @@ class ActivityController:
         activity_code = self.view.get_activity()
         
         if city_code is None:
-            raise ValueError("Please select a municipality.")
+            raise ValueError("Please select your desired City.")
         
         if activity_code is None:
-            raise ValueError("Please select a facility type.")
+            raise ValueError("Please select your desired activity.")
         
         #return a search request object containing the user inputs
         return SearchRequest(

@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (
     QWidget,
     QPushButton,
     QVBoxLayout,
+    QHBoxLayout,
     QFormLayout,
     QComboBox,
     QGroupBox,
@@ -55,6 +56,8 @@ class MainWindow(QWidget):
                 padding: 8px 4px 14px 4px;
                 background: transparent;
             }
+            
+          
 
             QGroupBox {
                 background-color: #FFFFFF;
@@ -83,6 +86,8 @@ class MainWindow(QWidget):
                 border: 1px solid #DCE7D8;
                 border-radius: 16px;
             }
+            
+            
 
             /* Normal labels */
             QLabel {
@@ -115,6 +120,41 @@ class MainWindow(QWidget):
                 selection-color: #203B2D;
                 border: 1px solid #C9D9C5;
                 padding: 5px;
+            }
+            
+            QCalendarWidget QWidget {
+            background-color: #FFFFFF;
+             color: #203B2D;
+            }
+
+            QCalendarWidget QToolButton {
+                background-color: #355B45;
+                color: white;
+                border-radius: 6px;
+                padding: 7px;
+                font-weight: bold;
+                margin: 3px;
+            }
+
+            QCalendarWidget QToolButton:hover {
+                background-color: #477557;
+            }
+
+            QCalendarWidget QSpinBox {
+                background-color: #F2F6EF;
+                color: #203B2D;
+                border: 1px solid #C9D9C5;
+                border-radius: 5px;
+                padding: 4px;
+            }
+
+            QCalendarWidget QAbstractItemView {
+                background-color: white;
+                color: #203B2D;
+                selection-background-color: #477557;
+                selection-color: white;
+                border: none;
+                outline: none;
             }
 
             /* Buttons */
@@ -207,7 +247,7 @@ class MainWindow(QWidget):
         # City / municipality dropdown
         self.city_input = QComboBox()
         self.city_input.addItem(
-            "Select your desired Location", None
+            "Select your desired location", None
         )
 
         for name, code in MUNICIPALITIES:
@@ -260,12 +300,44 @@ class MainWindow(QWidget):
         search_group = QGroupBox("Plan your activity")
         search_group.setObjectName("searchGroup")
 
-        form = QFormLayout(search_group)
+        form = QVBoxLayout(search_group)
+        form.setSpacing(18)
 
-        form.addRow("City:", self.city_input)
-        form.addRow("Activity:", self.activity_input)
-        form.addRow("Date:", self.date_input)
-        form.addRow(self.find_button)
+        # City and Activity side by side
+        input_layout = QHBoxLayout()
+        input_layout.setSpacing(20)
+
+        city_layout = QVBoxLayout()
+        city_layout.setSpacing(8)
+        city_layout.addWidget(QLabel("City:"))
+        city_layout.addWidget(self.city_input)
+
+        activity_layout = QVBoxLayout()
+        activity_layout.setSpacing(8)
+        activity_layout.addWidget(QLabel("Activity:"))
+        activity_layout.addWidget(self.activity_input)
+
+        input_layout.addLayout(city_layout)
+        input_layout.addLayout(activity_layout)
+        
+        input_layout.setStretch(0, 1)
+        input_layout.setStretch(1, 1)
+
+        form.addLayout(input_layout)
+
+        # Date underneath, with its label above
+        date_layout = QVBoxLayout()
+        date_layout.setSpacing(8)
+        date_layout.addWidget(QLabel("Date:"))
+        
+        date_layout.addWidget(self.date_input)
+        
+        #date_layout.setStretch(0, 1)
+        
+        form.addLayout(date_layout)
+
+        # Search button
+        form.addWidget(self.find_button)
 
         # Message for missing data
         self.no_data_label = QLabel()
@@ -273,6 +345,7 @@ class MainWindow(QWidget):
         self.no_data_label.setWordWrap(True)
         self.no_data_label.hide()
         
+      
         # clear the error message after the user chooses another activity 
         
         self.activity_input.currentIndexChanged.connect(
