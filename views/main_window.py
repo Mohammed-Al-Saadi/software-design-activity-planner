@@ -59,8 +59,6 @@ class MainWindow(QWidget):
                 background: transparent;
             }
             
-          
-
             QGroupBox {
                 background-color: #FFFFFF;
                 color: #245C3B;
@@ -68,7 +66,7 @@ class MainWindow(QWidget):
                 border-radius: 16px;
                 margin-top: 20px;
                 padding: 16px;
-                font-size: 17px;
+                font-size: 21px;
                 font-weight: bold;
             }
 
@@ -95,6 +93,10 @@ class MainWindow(QWidget):
             QLabel {
                 background-color: transparent;
                 color: #203B2D;
+                font-size: 14px;
+                font-weight: bold;
+                padding : 16px;
+                
             }
 
             /* Dropdowns and date input */
