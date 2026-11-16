@@ -19,6 +19,8 @@ from data.facility_types import FACILITY_TYPES
 from views.weather_view import WeatherView
 from views.map_widget import MapWidget
 from views.welcome_banner import WelcomeBanner
+from views.filter_panel import FilterPanel
+from services.facility_filter import apply_filter
 
 
 class MainWindow(QWidget):
@@ -238,7 +240,13 @@ class MainWindow(QWidget):
 
         self.setWindowTitle("Finnish Outdoor Activity Planner")
         self.resize(1280, 960)
-
+        
+        # The facilities of the initial search, before filtering, and the
+        # coordinates of the searched city (used to sort by distance)
+        self._facilities = []
+        self._center = None
+        
+        
         self.create_inputs()
         self.create_layout()
 
@@ -355,6 +363,10 @@ class MainWindow(QWidget):
         # Weather section
         self.weather_view = WeatherView()
         self.weather_view.hide()
+        
+        #Panel for filtering
+        self.filter_panel = FilterPanel()
+        self.filter_panel.filter_changed.connect(self.show_filtered)
 
         # Create map
         self.map = MapWidget()
@@ -373,6 +385,7 @@ class MainWindow(QWidget):
         content_layout.addWidget(search_group)
         content_layout.addWidget(self.no_data_label)
         content_layout.addWidget(self.weather_view)
+        content_layout.addWidget(self.filter_panel)
         content_layout.addWidget(self.map_group)
 
         content_layout.addStretch()
@@ -413,8 +426,11 @@ class MainWindow(QWidget):
 
         # Hide previous results before displaying new ones
         self.weather_view.hide()
+        self.filter_panel.hide()
         self.map_group.hide()
         self.no_data_label.hide()
+        
+    
 
         # Display weather if a Weather model exists
         if weather is not None:
@@ -439,12 +455,9 @@ class MainWindow(QWidget):
 
         # Display the map if facilities exist
         if facilities:
-
-            self.map.show_activities(
-                location.latitude,
-                location.longitude,
-                facilities
-            )
+            self._facilities = facilities
+            self._center = (location.latitude, location.longitude)
+            self.show_filtered(self.filter_panel.current_filter())
 
             self.map_group.show()
 
@@ -464,6 +477,22 @@ class MainWindow(QWidget):
         if messages:
             self.no_data_label.setText("\n".join(messages))
             self.no_data_label.show()
+            
+            
+    def show_filtered(self, options):
+        #Show all the facilities that pass the filter, in the list and on
+        #the map. The full result of the search is kept, so a filter can
+        #be loosened again without searching.
+        if self._center is None:
+            return      # no search has been made yet
+
+        shown = apply_filter(self._facilities, options, self._center)
+
+        self.filter_panel.show_facilities(shown, len(self._facilities))
+
+        latitude, longitude = self._center
+        self.map.show_activities(latitude, longitude, shown)
+        self.map_group.show()
 
     def show_error(self, message):
 
