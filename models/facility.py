@@ -24,13 +24,54 @@ class Facility:
             name=data.get("name") or "Unnamed facility",
             latitude=latitude,
             longitude=longitude,
-            facility_type=facility_type.get("name") or facility_type.get("type-code"),
-            raw_data=data
+            facility_type=facility_type.get("name") or facility_type.get("type-code"), #use code if name doesnt exist 
+            raw_data = data #save the complete response from the api 
         )
+        
+        #read the values from the raw data , return none if empty 
 
     @property
     def has_position(self):
         return self.latitude is not None and self.longitude is not None
+    
+    #extract diffrent fields that can be used for the filter
+    @property
+    def address(self):
+        return self._text((self.raw_data.get("location") or {}).get("address"))
+
+    @property
+    def status(self):
+        return self._text(self.raw_data.get("status"))
+
+    @property
+    def owner(self):
+        return self._text(self.raw_data.get("owner"))
+
+    @property
+    def website(self):
+        return self._text(self.raw_data.get("www"))
+
+    @property
+    def phone(self):
+        return self._text(self.raw_data.get("phone-number"))
+
+    @property
+    def email(self):
+        return self._text(self.raw_data.get("email")) 
+    
+    @property
+    def has_contact(self):
+        #True if there is a website, a phone number or an email.
+        return bool(self.website or self.phone or self.email)
+         
+    #clean the raw data to a string if value exists , return none if doesnt  
+    @staticmethod
+    def _text(value):
+        if value is None:
+            return None
+        text = str(value).strip()
+        return text or None
+    
 
     @staticmethod
     def _find_center(data):
@@ -39,14 +80,15 @@ class Facility:
         LIPAS uses GeoJSON, so longitude comes FIRST in each pair."""
         location = data.get("location") or {}
         geometries = location.get("geometries") or {}
-        points = []
+        points = [] #container to store the list of coordinates 
 
         def collect(value):
-            # A point is [lon, lat]. A route or area is a nested list of
-            # points, so keep looking inside lists until we hit numbers.
+            # Lipas api returns coordinates as a point [lon, lat].
+            # A route or area is a nested list of points, 
+            # so we keep looking inside lists until we hit the numbers.
             if not isinstance(value, list):
                 return
-
+                # validate the list for coordinates 
             if (
                 len(value) >= 2
                 and isinstance(value[0], (int, float))
@@ -56,16 +98,17 @@ class Facility:
                 if -180 <= lon <= 180 and -90 <= lat <= 90:
                     points.append((lon, lat))
                 return
-
+            
             for inner in value:
                 collect(inner)
 
         for feature in geometries.get("features") or []:
             collect((feature.get("geometry") or {}).get("coordinates", []))
-
+            # return none if no valid coordinates are found 
         if not points:
             return None, None
 
+         # calculate the center for the rendering 
         longitude = sum(p[0] for p in points) / len(points)
         latitude = sum(p[1] for p in points) / len(points)
         return latitude, longitude
