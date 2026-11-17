@@ -25,3 +25,17 @@ Or, on systems where Python 3 uses a separate command:
 ```bash
 python3 main.py
 ```
+
+## Tests
+
+Install the project dependencies (including pytest):
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Run the tests from the project root:
+
+```bash
+python -m pytest -q
+```
