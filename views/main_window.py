@@ -1,27 +1,31 @@
-
 from PySide6.QtCore import QDate, Signal
 from PySide6.QtWidgets import (
-    QWidget,
-    QPushButton,
-    QVBoxLayout,
-    QHBoxLayout,
-    QFormLayout,
+    QApplication,
     QComboBox,
-    QGroupBox,
-    QScrollArea,
     QDateEdit,
-    QMessageBox,
+    QGroupBox,
+    QHBoxLayout,
     QLabel,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
 )
-from PySide6.QtWidgets import QApplication
 
-from data.municipalities import MUNICIPALITIES
 from data.facility_types import FACILITY_TYPES
-from views.weather_view import WeatherView
-from views.map_widget import MapWidget
-from views.welcome_banner import WelcomeBanner
-from views.filter_panel import FilterPanel
+from data.municipalities import MUNICIPALITIES
 from services.facility_filter import apply_filter
+from views.filter_panel import FilterPanel
+from views.map_widget import MapWidget
+from views.styles import STYLESHEET
+from views.weather_view import WeatherView
+from views.welcome_banner import WelcomeBanner
+
+MAX_FORECAST_DAYS = 15
+MAP_MIN_HEIGHT = 450
+SEARCH_TEXT = "Find activities"
+LOADING_TEXT = "Loading..."
 
 
 class MainWindow(QWidget):
@@ -32,498 +36,218 @@ class MainWindow(QWidget):
 
     def __init__(self):
         super().__init__()
-
-        self.setStyleSheet("""
-            QWidget {
-                color: #203B2D;
-                font-size: 14px;
-            }
-
-            MainWindow {
-                background-color: #F2F6EF;
-            }
-
-            QScrollArea {
-                background-color: #F2F6EF;
-                border: none;
-            }
-
-            QWidget#scrollContent {
-                background-color: #F2F6EF;
-            }
-
-            QLabel#appTitle {
-                color: #174A35;
-                font-size: 30px;
-                font-weight: bold;
-                padding: 8px 4px 14px 4px;
-                background: transparent;
-            }
-            
-            QGroupBox {
-                background-color: #FFFFFF;
-                color: #245C3B;
-                border: 1px solid #DCE7D8;
-                border-radius: 16px;
-                margin-top: 20px;
-                padding: 16px;
-                font-size: 21px;
-                font-weight: bold;
-            }
-            QPushButton:disabled {
-                background-color: #8FA897;
-                color: #E8F0E9;
-            }
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                subcontrol-position: top left;
-                left: 18px;
-                padding: 2px 10px;
-                color: #245C3B;
-                background-color: #F2F6EF;
-            }
-
-            QGroupBox#searchGroup,
-            QGroupBox#mapGroup {
-                background-color: #FFFFFF;
-                color: #245C3B;
-                border: 1px solid #DCE7D8;
-                border-radius: 16px;
-            }
-            
-            
-
-            /* Normal labels */
-            QLabel {
-                background-color: transparent;
-                color: #203B2D;
-                font-size: 14px;
-                font-weight: bold;
-                padding : 16px;
-                
-            }
-
-            /* Dropdowns and date input */
-            QComboBox, QDateEdit {
-                background-color: #F9FCF7;
-                color: #203B2D;
-                border: 1px solid #C9D9C5;
-                border-radius: 9px;
-                padding: 10px 12px;
-                min-height: 22px;
-            }
-
-            QComboBox:hover, QDateEdit:hover {
-                border: 1px solid #80A889;
-            }
-
-            QComboBox:focus, QDateEdit:focus {
-                border: 2px solid #548563;
-            }
-
-            QComboBox QAbstractItemView {
-                background-color: #FFFFFF;
-                color: #203B2D;
-                selection-background-color: #DCEFE0;
-                selection-color: #203B2D;
-                border: 1px solid #C9D9C5;
-                padding: 5px;
-            }
-            
-            QCalendarWidget QWidget {
-            background-color: #FFFFFF;
-             color: #203B2D;
-            }
-
-            QCalendarWidget QToolButton {
-                background-color: #355B45;
-                color: white;
-                border-radius: 6px;
-                padding: 7px;
-                font-weight: bold;
-                margin: 3px;
-            }
-
-            QCalendarWidget QToolButton:hover {
-                background-color: #477557;
-            }
-
-            QCalendarWidget QSpinBox {
-                background-color: #F2F6EF;
-                color: #203B2D;
-                border: 1px solid #C9D9C5;
-                border-radius: 5px;
-                padding: 4px;
-            }
-
-            QCalendarWidget QAbstractItemView {
-                background-color: white;
-                color: #203B2D;
-                selection-background-color: #477557;
-                selection-color: white;
-                border: none;
-                outline: none;
-            }
-
-            /* Buttons */
-            QPushButton {
-                background-color: #355B45;
-                color: #FFFFFF;
-                border: none;
-                border-radius: 10px;
-                padding: 12px 20px;
-                font-size: 14px;
-                font-weight: bold;
-            }
-
-            QPushButton:hover {
-                background-color: #477557;
-                color: #FFFFFF;
-            }
-
-            QPushButton:pressed {
-                background-color: #274433;
-                color: #FFFFFF;
-            }
-
-            /* Scrollbar */
-            QScrollBar:vertical {
-                background-color: #E7EEE4;
-                width: 10px;
-                margin: 3px;
-                border-radius: 5px;
-            }
-
-            QScrollBar::handle:vertical {
-                background-color: #B5C9B2;
-                border-radius: 5px;
-                min-height: 30px;
-            }
-
-            QScrollBar::add-line:vertical,
-            QScrollBar::sub-line:vertical {
-                height: 0;
-            }
-
-            /* Missing data message */
-            QLabel#noDataLabel {
-                background-color: #FDECEC;
-                color: #A32626;
-                font-size: 15px;
-                font-weight: bold;
-                padding: 14px 18px;
-                border: 1px solid #E8A4A4;
-                border-left: 5px solid #C83C3C;
-                border-radius: 10px;
-            }
-
-            /* Error message dialog */
-            QMessageBox {
-                background-color: #FFFFFF;
-                color: #203B2D;
-            }
-
-            QMessageBox QLabel {
-                background-color: #FFFFFF;
-                color: #203B2D;
-                font-size: 14px;
-            }
-
-            QMessageBox QPushButton {
-                background-color: #355B45;
-                color: #FFFFFF;
-                border: none;
-                border-radius: 8px;
-                padding: 9px 20px;
-                min-width: 80px;
-            }
-
-            QMessageBox QPushButton:hover {
-                background-color: #477557;
-                color: #FFFFFF;
-            }
-        """)
-
         self.setWindowTitle("Finnish Outdoor Activity Planner")
         self.resize(1280, 960)
-        
-        # The facilities of the initial search, before filtering, and the
+        self.setStyleSheet(STYLESHEET)
+
+        # The facilities of the last search (before filtering) and the
         # coordinates of the searched city (used to sort by distance)
         self._facilities = []
         self._center = None
-        
-        
-        self.create_inputs()
-        self.create_layout()
 
-    def on_find_clicked(self):
-        self.find_button.setText("Loading...")
-        self.find_button.setEnabled(False)
-        QApplication.processEvents()   # repaint the button before the search starts
-        self.search_requested.emit()
+        self._create_inputs()
+        self._create_result_widgets()
+        self._build_layout()
 
-    def hide_loading(self):
-        self.find_button.setText("Find activities")
-        self.find_button.setEnabled(True)
-    def create_inputs(self):
+    # ---------- construction ----------
 
-        # City / municipality dropdown
-        self.city_input = QComboBox()
-        self.city_input.addItem(
-            "Select your desired location", None
+    def _create_inputs(self):
+        self.city_input = self._make_combo(
+            "Select your desired location", MUNICIPALITIES
         )
-
-        for name, code in MUNICIPALITIES:
-            self.city_input.addItem(name, code)
-
-        # Facility type dropdown
-        self.activity_input = QComboBox()
-        self.activity_input.addItem(
-            "Select an activity type", None
+        self.activity_input = self._make_combo(
+            "Select an activity type", FACILITY_TYPES
         )
+        # Clear the message once the user chooses another activity
+        self.activity_input.currentIndexChanged.connect(self._clear_message)
 
-        for name, code in FACILITY_TYPES:
-            self.activity_input.addItem(name, code)
-
-        # Weather date
-        self.date_input = QDateEdit()
+        today = QDate.currentDate()
+        self.date_input = QDateEdit(today)
         self.date_input.setCalendarPopup(True)
         self.date_input.setDisplayFormat("dd.MM.yyyy")
-        self.date_input.setDate(QDate.currentDate())
-        self.date_input.setMinimumDate(QDate.currentDate())
-        self.date_input.setMaximumDate(
-            QDate.currentDate().addDays(15)
-        )
+        self.date_input.setDateRange(today, today.addDays(MAX_FORECAST_DAYS))
 
-        # Search button
-        self.find_button = QPushButton("Find activities")
-        self.find_button.clicked.connect(self.on_find_clicked)
+        self.find_button = QPushButton(SEARCH_TEXT)
+        self.find_button.clicked.connect(self._on_find_clicked)
 
-    def create_layout(self):
+    def _create_result_widgets(self):
+        self.welcome_banner = WelcomeBanner()
+        self.welcome_banner.activity_chosen.connect(self.select_activity)
 
-        layout = QVBoxLayout(self)
+        self.no_data_label = QLabel()
+        self.no_data_label.setObjectName("noDataLabel")
+        self.no_data_label.setWordWrap(True)
+        self.no_data_label.hide()
 
-        # Scroll area
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
+        self.weather_view = WeatherView()
+        self.weather_view.hide()
 
+        self.filter_panel = FilterPanel()
+        self.filter_panel.filter_changed.connect(self.show_filtered)
+
+        self.map = MapWidget()
+        self.map.setMinimumHeight(MAP_MIN_HEIGHT)
+
+        self.map_group = QGroupBox("Nearby Activities")
+        QVBoxLayout(self.map_group).addWidget(self.map)
+        self.map_group.hide()
+
+    def _build_layout(self):
         content = QWidget()
         content.setObjectName("scrollContent")
         content.setAutoFillBackground(True)
 
         content_layout = QVBoxLayout(content)
-
-        # Welcome box
-        self.welcome_banner = WelcomeBanner()
-        self.welcome_banner.activity_chosen.connect(
-            self.select_activity
-        )
-
-        # Search form
-        search_group = QGroupBox("Plan your activity")
-        search_group.setObjectName("searchGroup")
-
-        form = QVBoxLayout(search_group)
-        form.setSpacing(18)
-
-        # City and Activity side by side
-        input_layout = QHBoxLayout()
-        input_layout.setSpacing(20)
-
-        city_layout = QVBoxLayout()
-        city_layout.setSpacing(8)
-        city_layout.addWidget(QLabel("City:"))
-        city_layout.addWidget(self.city_input)
-
-        activity_layout = QVBoxLayout()
-        activity_layout.setSpacing(8)
-        activity_layout.addWidget(QLabel("Activity:"))
-        activity_layout.addWidget(self.activity_input)
-
-        input_layout.addLayout(city_layout)
-        input_layout.addLayout(activity_layout)
-        
-        input_layout.setStretch(0, 1)
-        input_layout.setStretch(1, 1)
-
-        form.addLayout(input_layout)
-
-        # Date underneath, with its label above
-        date_layout = QVBoxLayout()
-        date_layout.setSpacing(8)
-        date_layout.addWidget(QLabel("Date:"))
-        
-        date_layout.addWidget(self.date_input)
-        
-        #date_layout.setStretch(0, 1)
-        
-        form.addLayout(date_layout)
-
-        # Search button
-        form.addWidget(self.find_button)
-
-        # Message for missing data
-        self.no_data_label = QLabel()
-        self.no_data_label.setObjectName("noDataLabel")
-        self.no_data_label.setWordWrap(True)
-        self.no_data_label.hide()
-        
-      
-        # clear the error message after the user chooses another activity 
-        
-        self.activity_input.currentIndexChanged.connect(
-        self.clear_error_message
-        )
-
-        # Weather section
-        self.weather_view = WeatherView()
-        self.weather_view.hide()
-        
-        #Panel for filtering
-        self.filter_panel = FilterPanel()
-        self.filter_panel.filter_changed.connect(self.show_filtered)
-
-        # Create map
-        self.map = MapWidget()
-
-        self.map_group = QGroupBox("Nearby Activities")
-        self.map_group.setObjectName("mapGroup")
-
-        map_layout = QVBoxLayout(self.map_group)
-        map_layout.addWidget(self.map)
-
-        self.map.setMinimumHeight(450)
-        self.map_group.hide()
-
-        # Add widgets
-        content_layout.addWidget(self.welcome_banner)
-        content_layout.addWidget(search_group)
-        content_layout.addWidget(self.no_data_label)
-        content_layout.addWidget(self.weather_view)
-        content_layout.addWidget(self.filter_panel)
-        content_layout.addWidget(self.map_group)
-
+        for widget in (
+            self.welcome_banner,
+            self._build_search_group(),
+            self.no_data_label,
+            self.weather_view,
+            self.filter_panel,
+            self.map_group,
+        ):
+            content_layout.addWidget(widget)
         content_layout.addStretch()
 
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
         scroll.setWidget(content)
-        layout.addWidget(scroll)
 
-    # Selected municipality name
+        QVBoxLayout(self).addWidget(scroll)
+
+    def _build_search_group(self):
+        group = QGroupBox("Plan your activity")
+        layout = QVBoxLayout(group)
+        layout.setSpacing(18)
+
+        # City and activity side by side
+        row = QHBoxLayout()
+        row.setSpacing(20)
+        row.addLayout(self._labeled("City:", self.city_input), 1)
+        row.addLayout(self._labeled("Activity:", self.activity_input), 1)
+
+        layout.addLayout(row)
+        layout.addLayout(self._labeled("Date:", self.date_input))
+        layout.addWidget(self.find_button)
+        return group
+
+    # ---------- small factories ----------
+
+    @staticmethod
+    def _make_combo(placeholder, items):
+        combo = QComboBox()
+        combo.addItem(placeholder, None)
+        for name, code in items:
+            combo.addItem(name, code)
+        return combo
+
+    @staticmethod
+    def _labeled(text, widget):
+        layout = QVBoxLayout()
+        layout.setSpacing(8)
+
+        label = QLabel(text)
+        label.setObjectName("fieldLabel")
+
+        layout.addWidget(label)
+        layout.addWidget(widget)
+        return layout
+
+    # ---------- public API (used by the controller) ----------
+
     def get_city(self):
+        """Selected municipality name."""
         return self.city_input.currentText()
 
-    # Selected municipality code
     def get_city_code(self):
+        """Selected municipality code."""
         return self.city_input.currentData()
 
-    # Selected LIPAS facility type code
     def get_activity(self):
+        """Selected LIPAS facility type code."""
         return self.activity_input.currentData()
 
-    # Selected weather date
     def get_weather_date(self):
+        """Selected weather date as yyyy-MM-dd."""
         return self.date_input.date().toString("yyyy-MM-dd")
 
-    # Show welcome banner
     def show_welcome(self, greeting, weather, suggestions):
-        self.welcome_banner.show_welcome(
-            greeting, weather, suggestions
-        )
+        self.welcome_banner.show_welcome(greeting, weather, suggestions)
 
     def select_activity(self, code):
         """Select a facility type in the dropdown, by its LIPAS code."""
         index = self.activity_input.findData(code)
-
         if index >= 0:
             self.activity_input.setCurrentIndex(index)
 
     def show_results(self, location, weather, facilities):
         self.hide_loading()
+        self._hide_results()
 
-        # Hide previous results before displaying new ones
-        self.weather_view.hide()
-        self.filter_panel.hide()
-        self.map_group.hide()
-        self.no_data_label.hide()
-        
-    
-
-        # Display weather if a Weather model exists
         if weather is not None:
+            self.weather_view.show_weather(location, weather)
 
-            self.weather_view.update_weather(
-                weather.temperature_max,
-                weather.temperature_min,
-                weather.wind_speed,
-                weather.precipitation
-            )
-
-            self.weather_view.weather_result.setText(
-                f"{location.name} · {weather.date}"
-            )
-
-            self.weather_view.show_temperature_chart(
-                weather.hourly,
-                weather.date
-            )
-
-            self.weather_view.show()
-
-        # Display the map if facilities exist
         if facilities:
             self._facilities = facilities
             self._center = (location.latitude, location.longitude)
             self.show_filtered(self.filter_panel.current_filter())
 
-            self.map_group.show()
+        self._show_missing_data(location, weather, facilities)
 
-        # Display messages for missing data
-        messages = []
-
-        if weather is None:
-            messages.append(
-                f"No weather data available for {location.name}."
-            )
-
-        if not facilities:
-            messages.append(
-                "No facilities found for your selection."
-            )
-
-        if messages:
-            self.no_data_label.setText("\n".join(messages))
-            self.no_data_label.show()
-            
-            
     def show_filtered(self, options):
-        #Show all the facilities that pass the filter, in the list and on
-        #the map. The full result of the search is kept, so a filter can
-        #be loosened again without searching.
+        """Show the facilities that pass the filter, in the list and on
+        the map. The full search result is kept, so a filter can be
+        loosened again without searching."""
         if self._center is None:
-            return      # no search has been made yet
+            return  # no search has been made yet
 
         shown = apply_filter(self._facilities, options, self._center)
-
         self.filter_panel.show_facilities(shown, len(self._facilities))
-
-        latitude, longitude = self._center
-        self.map.show_activities(latitude, longitude, shown)
+        self.map.show_activities(*self._center, shown)
         self.map_group.show()
 
     def show_error(self, message):
         self.hide_loading()
 
-        msg = QMessageBox(self)
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Critical)
+        box.setWindowTitle("Error")
+        box.setText(str(message))
+        box.exec()
 
-        msg.setIcon(QMessageBox.Icon.Critical)
-        msg.setWindowTitle("Error")
-        msg.setText(str(message))
-        msg.setStandardButtons(
-            QMessageBox.StandardButton.Ok
-        )
+    def hide_loading(self):
+        self.find_button.setText(SEARCH_TEXT)
+        self.find_button.setEnabled(True)
 
-        msg.exec()
-    # clear the error message 
-    def clear_error_message(self):
+    # ---------- internals ----------
+
+    def _on_find_clicked(self):
+        self.find_button.setText(LOADING_TEXT)
+        self.find_button.setEnabled(False)
+        QApplication.processEvents()  # repaint the button before searching
+        self.search_requested.emit()
+
+    def _hide_results(self):
+        """Hide previous results before displaying new ones."""
+        for widget in (
+            self.weather_view,
+            self.filter_panel,
+            self.map_group,
+            self.no_data_label,
+        ):
+            widget.hide()
+
+    def _show_missing_data(self, location, weather, facilities):
+        messages = []
+        if weather is None:
+            messages.append(f"No weather data available for {location.name}.")
+        if not facilities:
+            messages.append("No facilities found for your selection.")
+
+        if messages:
+            self.no_data_label.setText("\n".join(messages))
+            self.no_data_label.show()
+
+    def _clear_message(self):
         self.no_data_label.clear()
         self.no_data_label.hide()

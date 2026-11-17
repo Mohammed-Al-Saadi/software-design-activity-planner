@@ -58,3 +58,13 @@ class WeatherView(QWidget):
 
     def show_temperature_chart(self, hourly, selected_date):
         self.weather_chart.plot_temperature(hourly, selected_date)
+    def show_weather(self, location, weather):
+        self.update_weather(
+            weather.temperature_max,
+            weather.temperature_min,
+            weather.wind_speed,
+            weather.precipitation,
+        )
+        self.weather_result.setText(f"{location.name} · {weather.date}")
+        self.show_temperature_chart(weather.hourly, weather.date)
+        self.show()
