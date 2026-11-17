@@ -15,6 +15,7 @@ class FilterPanel(QGroupBox):
    #Design pattern :observer , uses signal to announce to FacilityFilter 
    # after user action so the panel doesnot know whos listening 
     filter_changed = Signal(object)
+    facility_selected = Signal(object)
 
     def __init__(self, parent=None):
         super().__init__("Filter and sort results", parent)
@@ -167,6 +168,7 @@ class FilterPanel(QGroupBox):
 
         self.list_widget = QListWidget()
         self.list_widget.setMinimumHeight(180)
+        self.list_widget.itemClicked.connect(self._on_facility_selected)
 
         # Main filter layout
         layout = QVBoxLayout(self)
@@ -235,7 +237,13 @@ class FilterPanel(QGroupBox):
             line = facility.name
             if facility.address:
                 line += f" - {facility.address}"
-            self.list_widget.addItem(line)
+                
+#           self.list_widget.addItem(line)
+    
+            from PySide6.QtWidgets import QListWidgetItem
+            item = QListWidgetItem(line)
+            item.setData(Qt.ItemDataRole.UserRole, facility)
+            self.list_widget.addItem(item)
 
         self.show()
 
@@ -245,3 +253,8 @@ class FilterPanel(QGroupBox):
     def _announce(self, *_):
         # *_ accepts and ignores the value Qt passes along with a signal
         self.filter_changed.emit(self.current_filter())
+
+    def _on_facility_selected(self, item):
+        facility = item.data(Qt.ItemDataRole.UserRole)
+        if facility is not None:
+            self.facility_selected.emit(facility)
