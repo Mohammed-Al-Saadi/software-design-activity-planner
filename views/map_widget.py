@@ -184,7 +184,70 @@ new ResizeObserver(() => {
             ensure_ascii=False
         ).replace("</", "<\\/")
 
+#         self.page().runJavaScript(
+#            "window.updateFacilities("
+#            f"{data_json}, {self.latitude}, {self.longitude});"
+
+        javascript = f"""
+            window.updateFacilities(
+                {data_json},
+                {self.latitude},
+                {self.longitude}
+            );
+
+            window.openFacility = function(lat, lon) {{
+                if (!markers.length) {{
+                        return;
+                }}   
+                
+                let selectedMarker = null;
+                let minDistance = Infinity;
+
+                markers.forEach(marker => {{
+
+                    const position = marker.getLatLng();
+
+                    const distance =
+                        Math.pow(position.lat - lat, 2) +
+                        Math.pow(position.lng - lon, 2);
+
+                    if (distance < minDistance) {{
+                        minDistance = distance;
+                        selectedMarker = marker;
+                    }}
+                }});
+
+                if (selectedMarker) {{
+
+                    map.setView(
+                        selectedMarker.getLatLng(),
+                        16,
+                        {{ animate: true }}
+                     );
+
+                    selectedMarker.openPopup();
+                }}
+            }};
+        """
+        self.page().runJavaScript(javascript)
+
+    def show_facility(self, facility):
+
+        coordinates = self._get_coordinates(facility)
+
+        if coordinates is None:
+            return
+
+        latitude, longitude = coordinates
+
+        if not self.map_ready:
+            return
+
         self.page().runJavaScript(
-            "window.updateFacilities("
-            f"{data_json}, {self.latitude}, {self.longitude});"
-        )
+            f"window.openFacility({latitude}, {longitude});"
+    )
+
+
+
+    
+
