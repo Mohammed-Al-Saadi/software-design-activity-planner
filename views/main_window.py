@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QLabel,
 )
+from PySide6.QtWidgets import QApplication
 
 from data.municipalities import MUNICIPALITIES
 from data.facility_types import FACILITY_TYPES
@@ -69,7 +70,10 @@ class MainWindow(QWidget):
                 font-size: 21px;
                 font-weight: bold;
             }
-
+            QPushButton:disabled {
+                background-color: #8FA897;
+                color: #E8F0E9;
+            }
             QGroupBox::title {
                 subcontrol-origin: margin;
                 subcontrol-position: top left;
@@ -252,6 +256,15 @@ class MainWindow(QWidget):
         self.create_inputs()
         self.create_layout()
 
+    def on_find_clicked(self):
+        self.find_button.setText("Loading...")
+        self.find_button.setEnabled(False)
+        QApplication.processEvents()   # repaint the button before the search starts
+        self.search_requested.emit()
+
+    def hide_loading(self):
+        self.find_button.setText("Find activities")
+        self.find_button.setEnabled(True)
     def create_inputs(self):
 
         # City / municipality dropdown
@@ -284,7 +297,7 @@ class MainWindow(QWidget):
 
         # Search button
         self.find_button = QPushButton("Find activities")
-        self.find_button.clicked.connect(self.search_requested)
+        self.find_button.clicked.connect(self.on_find_clicked)
 
     def create_layout(self):
 
@@ -425,6 +438,7 @@ class MainWindow(QWidget):
             self.activity_input.setCurrentIndex(index)
 
     def show_results(self, location, weather, facilities):
+        self.hide_loading()
 
         # Hide previous results before displaying new ones
         self.weather_view.hide()
@@ -497,6 +511,7 @@ class MainWindow(QWidget):
         self.map_group.show()
 
     def show_error(self, message):
+        self.hide_loading()
 
         msg = QMessageBox(self)
 
