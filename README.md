@@ -19,13 +19,11 @@ Run the application:
 ```bash
 python main.py
 ```
-
 Or, on systems where Python 3 uses a separate command:
 
 ```bash
 python3 main.py
 ```
-
 ## Tests
 
 Install the project dependencies (including pytest):
