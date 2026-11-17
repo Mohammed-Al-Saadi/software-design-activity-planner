@@ -56,8 +56,18 @@ class MainWindow(QWidget):
         self.weather_view = WeatherView()
         self.weather_view.hide()
 
+#        self.filter_panel = FilterPanel()
+#        self.filter_panel.filter_changed.connect(self.show_filtered)
+
         self.filter_panel = FilterPanel()
-        self.filter_panel.filter_changed.connect(self.show_filtered)
+
+        self.filter_panel.filter_changed.connect(
+            self.show_filtered
+        )
+
+        self.filter_panel.facility_selected.connect(
+            self.map_show_selected_facility
+        )
 
         self.map = MapWidget()
         self.map.setMinimumHeight(MAP_MIN_HEIGHT)
@@ -139,6 +149,42 @@ class MainWindow(QWidget):
         self.filter_panel.show_facilities(shown, len(self._facilities))
         self.map.show_activities(*self._center, shown)
         self.map_group.show()
+
+#    def map_show_selected_facility(self, facility):
+#        
+#        print("Selected facility:", facility)
+#        
+#        if not isinstance(facility, dict):
+#            return
+#
+#        latitude = facility.get("latitude")
+#        longitude = facility.get("longitude")
+#
+#        if latitude is None or longitude is None:
+#            print("Facility coordinates missing!")
+#            return
+#
+#        self.map_widget.page().runJavaScript(
+#            f"window.openFacility({latitude}, {longitude});"
+#        )
+
+    def map_show_selected_facility(self, facility):
+
+        print("Selected facility:", facility)
+        print("Latitude:", facility.latitude)
+        print("Longitude:", facility.longitude)
+
+        if not facility.has_position:
+            print("Facility has no coordinates!")
+            return
+
+        latitude = facility.latitude
+        longitude = facility.longitude
+
+        self.map.page().runJavaScript(
+            f"window.openFacility({latitude}, {longitude});"
+    )
+
 
     def show_error(self, message):
         self.hide_loading()
