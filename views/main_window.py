@@ -1,31 +1,22 @@
-from PySide6.QtCore import QDate, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
-    QApplication,
-    QComboBox,
-    QDateEdit,
     QGroupBox,
-    QHBoxLayout,
     QLabel,
     QMessageBox,
-    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
-from data.facility_types import FACILITY_TYPES
-from data.municipalities import MUNICIPALITIES
 from services.facility_filter import apply_filter
 from views.filter_panel import FilterPanel
 from views.map_widget import MapWidget
+from views.search_panel import SearchPanel
 from views.styles import STYLESHEET
 from views.weather_view import WeatherView
 from views.welcome_banner import WelcomeBanner
 
-MAX_FORECAST_DAYS = 15
 MAP_MIN_HEIGHT = 450
-SEARCH_TEXT = "Find activities"
-LOADING_TEXT = "Loading..."
 
 
 class MainWindow(QWidget):
@@ -45,30 +36,13 @@ class MainWindow(QWidget):
         self._facilities = []
         self._center = None
 
-        self._create_inputs()
+        self.search_panel = SearchPanel()
+        self.search_panel.search_requested.connect(self.search_requested.emit)
+        self.search_panel.activity_changed.connect(self._clear_message)
         self._create_result_widgets()
         self._build_layout()
 
     # ---------- construction ----------
-
-    def _create_inputs(self):
-        self.city_input = self._make_combo(
-            "Select your desired location", MUNICIPALITIES
-        )
-        self.activity_input = self._make_combo(
-            "Select an activity type", FACILITY_TYPES
-        )
-        # Clear the message once the user chooses another activity
-        self.activity_input.currentIndexChanged.connect(self._clear_message)
-
-        today = QDate.currentDate()
-        self.date_input = QDateEdit(today)
-        self.date_input.setCalendarPopup(True)
-        self.date_input.setDisplayFormat("dd.MM.yyyy")
-        self.date_input.setDateRange(today, today.addDays(MAX_FORECAST_DAYS))
-
-        self.find_button = QPushButton(SEARCH_TEXT)
-        self.find_button.clicked.connect(self._on_find_clicked)
 
     def _create_result_widgets(self):
         self.welcome_banner = WelcomeBanner()
@@ -100,7 +74,7 @@ class MainWindow(QWidget):
         content_layout = QVBoxLayout(content)
         for widget in (
             self.welcome_banner,
-            self._build_search_group(),
+            self.search_panel,
             self.no_data_label,
             self.weather_view,
             self.filter_panel,
@@ -115,70 +89,30 @@ class MainWindow(QWidget):
 
         QVBoxLayout(self).addWidget(scroll)
 
-    def _build_search_group(self):
-        group = QGroupBox("Plan your activity")
-        layout = QVBoxLayout(group)
-        layout.setSpacing(18)
-
-        # City and activity side by side
-        row = QHBoxLayout()
-        row.setSpacing(20)
-        row.addLayout(self._labeled("City:", self.city_input), 1)
-        row.addLayout(self._labeled("Activity:", self.activity_input), 1)
-
-        layout.addLayout(row)
-        layout.addLayout(self._labeled("Date:", self.date_input))
-        layout.addWidget(self.find_button)
-        return group
-
-    # ---------- small factories ----------
-
-    @staticmethod
-    def _make_combo(placeholder, items):
-        combo = QComboBox()
-        combo.addItem(placeholder, None)
-        for name, code in items:
-            combo.addItem(name, code)
-        return combo
-
-    @staticmethod
-    def _labeled(text, widget):
-        layout = QVBoxLayout()
-        layout.setSpacing(8)
-
-        label = QLabel(text)
-        label.setObjectName("fieldLabel")
-
-        layout.addWidget(label)
-        layout.addWidget(widget)
-        return layout
-
     # ---------- public API (used by the controller) ----------
 
     def get_city(self):
         """Selected municipality name."""
-        return self.city_input.currentText()
+        return self.search_panel.get_city()
 
     def get_city_code(self):
         """Selected municipality code."""
-        return self.city_input.currentData()
+        return self.search_panel.get_city_code()
 
     def get_activity(self):
         """Selected LIPAS facility type code."""
-        return self.activity_input.currentData()
+        return self.search_panel.get_activity()
 
     def get_weather_date(self):
         """Selected weather date as yyyy-MM-dd."""
-        return self.date_input.date().toString("yyyy-MM-dd")
+        return self.search_panel.get_weather_date()
 
     def show_welcome(self, greeting, weather, suggestions):
         self.welcome_banner.show_welcome(greeting, weather, suggestions)
 
     def select_activity(self, code):
         """Select a facility type in the dropdown, by its LIPAS code."""
-        index = self.activity_input.findData(code)
-        if index >= 0:
-            self.activity_input.setCurrentIndex(index)
+        self.search_panel.select_activity(code)
 
     def show_results(self, location, weather, facilities):
         self.hide_loading()
@@ -216,16 +150,9 @@ class MainWindow(QWidget):
         box.exec()
 
     def hide_loading(self):
-        self.find_button.setText(SEARCH_TEXT)
-        self.find_button.setEnabled(True)
+        self.search_panel.set_loading(False)
 
     # ---------- internals ----------
-
-    def _on_find_clicked(self):
-        self.find_button.setText(LOADING_TEXT)
-        self.find_button.setEnabled(False)
-        QApplication.processEvents()  # repaint the button before searching
-        self.search_requested.emit()
 
     def _hide_results(self):
         """Hide previous results before displaying new ones."""
