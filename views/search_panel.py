@@ -31,8 +31,11 @@ class SearchPanel(QGroupBox):
         self.activity_input = self._make_combo(
             "Select an activity type", FACILITY_TYPES
         )
+#        self.activity_input.currentIndexChanged.connect(
+#            self.activity_changed.emit
+#        )
         self.activity_input.currentIndexChanged.connect(
-            self.activity_changed.emit
+            lambda index: self.activity_changed.emit()
         )
 
         today = QDate.currentDate()
