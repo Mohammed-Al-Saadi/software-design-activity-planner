@@ -5,25 +5,11 @@ from models.facility import Facility
 from models.location import Location
 from models.search_request import SearchRequest
 from models.weather import Weather
-
-
-class GeocodingPort(Protocol):
-    def get_location(self, city: str) -> Location:
-        ...
-
-
-class WeatherPort(Protocol):
-    def get_weather(
-        self, latitude: float, longitude: float, weather_date: str
-    ) -> Optional[Weather]:
-        ...
-
-
-class FacilitySearchPort(Protocol):
-    def get_facilities(
-        self, city_code: int, activity_code: int
-    ) -> List[Facility]:
-        ...
+from application.ports import (
+    FacilitySearchPort,
+    GeocodingPort,
+    WeatherPort,
+)
 
 
 @dataclass(frozen=True)
