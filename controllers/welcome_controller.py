@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime
 
+from application.ports import CurrentWeatherPort
 from data.activity_suggestions import suggest_activities
 
 logger= logging.getLogger(__name__);
@@ -16,15 +17,20 @@ def greeting_for_hour(hour):
 class WelcomeController:
     """Fills the welcome box when the app starts."""
 
-    def __init__(self, weather_service, view, clock=datetime.now):
-        self.weather_service = weather_service
+    def __init__(
+        self,
+        current_weather_provider: CurrentWeatherPort,
+        view,
+        clock=datetime.now,
+    ):
+        self.current_weather_provider = current_weather_provider
         self.view = view
         self.clock = clock   # a parameter so a test can fake the time
 
     def load(self):
         print("Welcome: loading...")          # DEBUG
         try:
-            weather = self.weather_service.get_current_weather()
+            weather = self.current_weather_provider.get_current_weather()
         except Exception as error:
             ##if Welcome box fails log the reasoning 
             logger.warning("Welcome box not shown: %s", error)           

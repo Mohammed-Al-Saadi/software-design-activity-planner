@@ -4,6 +4,7 @@ import sys
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
+from application.activity_search import ActivitySearchService
 from controllers.activity_controller import ActivityController
 from controllers.welcome_controller import WelcomeController
 from services.geocoding_service import GeocodingService
@@ -18,12 +19,12 @@ def build_app():
 
     weather_service = WeatherService()
 
-    controller = ActivityController(
+    activity_search = ActivitySearchService(
         GeocodingService(),
         weather_service,
         LipasService(),
-        window
     )
+    controller = ActivityController(activity_search, window)
 
     welcome = WelcomeController(weather_service, window)
 
