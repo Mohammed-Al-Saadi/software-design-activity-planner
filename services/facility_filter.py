@@ -1,6 +1,9 @@
+
 from dataclasses import dataclass
+from abc import ABC, abstractmethod #abstract base class
 from geopy.distance import geodesic
 
+# Sorting options
 SORT_BY_NAME_ASC = "name_asc"
 SORT_BY_NAME_DESC = "name_desc"
 SORT_BY_DISTANCE = "distance"
@@ -10,85 +13,93 @@ SORT_OPTIONS = [
     ("Name Z-A", SORT_BY_NAME_DESC),
     ("Nearest first", SORT_BY_DISTANCE),
 ]
-    
+
+
 @dataclass(frozen=True)
 class FacilityFilter:
-    # store what the user can choose in the filter 
-    text: str = ""    # filter by the search box entry 
-    only_contactable: bool = False #filter by if there is contact details
-    sort_by: str = SORT_BY_NAME_ASC      # Sort by name ascending order (default)
+    # Stores the filter options selected by the user
+    text: str = ""
+    only_contactable: bool = False
+    sort_by: str = SORT_BY_NAME_ASC #default sorting
 
 
-def distance_km(lat1, lon1, lat2, lon2):
-    """Distance in km between two points."""
-    return geodesic(
-        (lat1, lon1),
-        (lat2, lon2)
-    ).km
+class SortingStrategy(ABC):
+    @abstractmethod
+    def sort(self, facilities, center=None):
+        pass # define the method and do nothing
 
-#return a new list that matches the filter criteria 
-#center is the geo location of the searched city 
+
+
+# Sorting strategies
+class NameAscendingStrategy(SortingStrategy):
+    def sort(self, facilities, center=None):
+         # Default: Sort ascending my name (A-Z)
+        return sorted(
+            facilities,
+            key=lambda facility: facility.name.lower()
+        )
+
+
+class NameDescendingStrategy(SortingStrategy):
+    def sort(self, facilities, center=None):
+         # Default: Sort descending alhabetically (Z-A)
+        return sorted(
+            facilities,
+            key=lambda facility: facility.name.lower(),
+            reverse=True
+        )
+
+
+class DistanceStrategy(SortingStrategy):
+    def sort(self, facilities, center=None):
+        #Sort facilities by distance from the searched city.
+        # If no center is available, use default sorting strategy 
+        if center is None:
+            return NameAscendingStrategy().sort(facilities)
+
+        return sorted(
+            facilities,
+            key=lambda facility: self._distance_key(facility, center)
+        )
+
+    @staticmethod
+    def _distance_key(facility, center):
+
+        # Facilities without coordinates go to the end of the list
+        if not facility.has_position:
+            return (1, 0.0)
+
+        lat, lon = center
+
+        distance = geodesic(
+            (lat, lon),
+            (facility.latitude, facility.longitude)
+        ).km
+
+        return (0, distance)
+
+# Strategy selection
+SORT_STRATEGIES = {
+    SORT_BY_NAME_ASC: NameAscendingStrategy(),
+    SORT_BY_NAME_DESC: NameDescendingStrategy(),
+    SORT_BY_DISTANCE: DistanceStrategy(),
+}
+ 
+# Filtering function
 def apply_filter(facilities, options, center=None):
-    
     search_string = options.text.strip().lower()
 
+    # Filter facilities by name and contact details
     filtered_facilities = [
         facility for facility in facilities
         if search_string in facility.name.lower()
         and (facility.has_contact or not options.only_contactable)
     ]
-
-    # Sort by distance
-    if options.sort_by == SORT_BY_DISTANCE and center is not None:
-        return sorted(
-            filtered_facilities,
-            key=lambda facility: _distance_key(facility, center)
-        )
-    # Sort Descending by name (Z-A) 
-    if options.sort_by == SORT_BY_NAME_DESC:
-        return sorted(
-            filtered_facilities,
-            key=_name_key,
-            reverse=True
-        )
-
-    # Default: Sort ascending my name (A-Z)
-    return sorted(
-        filtered_facilities,
-        key=_name_key
+    # Select the appropriate sorting strategy
+    strategy = SORT_STRATEGIES.get(
+        options.sort_by,
+        SORT_STRATEGIES[SORT_BY_NAME_ASC]
     )
 
-#Choose how facilities should be sorted according to user input.
-def _sort_key(sort_by, center): 
-    if sort_by == SORT_BY_DISTANCE and center is not None:
-        return lambda facility: _distance_key(facility, center)
-   
-    if sort_by == SORT_BY_NAME_DESC:
-        return _name_key_reverse 
-    
-    return _name_key
-
-# return everything to lower case so the soring A-Z works as internted 
-def _name_key(facility):
-    return facility.name.lower()
-
-def _name_key_reverse(facility):
-    return facility.name.lower()
-
-#Calculate distance from the searched city.
-#(0, ...) sorts before (1, ...), so facilities without a position go last
-def _distance_key(facility, center):
-  
-    if not facility.has_position:
-        return (1, 0.0)
-
-    lat, lon = center
-
-    distance = distance_km(
-        lat,
-        lon,
-        facility.latitude,
-        facility.longitude
-    )
-
-    return (0, distance)
+    # return the selected sorting strategy
+    return strategy.sort(filtered_facilities, center)

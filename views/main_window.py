@@ -12,7 +12,7 @@ from services.facility_filter import apply_filter
 from views.filter_panel import FilterPanel
 from views.map_widget import MapWidget
 from views.search_panel import SearchPanel
-from views.styles import STYLESHEET
+from views.css.mainStyles import STYLESHEET
 from views.weather_view import WeatherView
 from views.welcome_banner import WelcomeBanner
 

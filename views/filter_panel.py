@@ -9,10 +9,12 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
     QSizePolicy,
+    QListWidgetItem,
 )
+
 from services.facility_filter import SORT_OPTIONS, FacilityFilter
 class FilterPanel(QGroupBox):
-   #Design pattern :observer , uses signal to announce to FacilityFilter 
+   #Design pattern used :observer , uses signal to announce to FacilityFilter 
    # after user action so the panel doesnot know whos listening 
     filter_changed = Signal(object)
     facility_selected = Signal(object)
@@ -240,7 +242,6 @@ class FilterPanel(QGroupBox):
                 
 #           self.list_widget.addItem(line)
     
-            from PySide6.QtWidgets import QListWidgetItem
             item = QListWidgetItem(line)
             item.setData(Qt.ItemDataRole.UserRole, facility)
             self.list_widget.addItem(item)
